@@ -1,7 +1,7 @@
 #!/bin/bash
 # Query localhost llama
-# Version 0.2
-# dynamic fetching of models from any host
+# Version 0.3
+# dynamic fetching of models from any host. Supports thinking
 
 # check for dependencies
 if ! command -v jq &> /dev/null; then
