@@ -59,6 +59,21 @@ else
   exit 1
 fi
 
+# Thinking
+read -r -p "Enable Thinking Output? (y/n, low, medium, high) [Default: no]: " THINK_INPUT
+THINK_INPUT_LOWER=$(echo "$THINK_INPUT" | tr '[:upper:]' '[:lower:]')
+case "$THINK_INPUT_LOWER" in
+  y|yes|t|true)
+    USE_THINKING="true"
+    ;;
+  low|medium|high)
+    USE_THINKING="\"$THINK_INPUT_LOWER\""
+    ;;
+  *)
+    USE_THINKING="false"
+    ;;
+esac
+
 
 echo ""
 echo $'\033[1mUsing model\033[0m:'
@@ -72,13 +87,11 @@ PAYLOAD=$(jq -n \
           --arg model "$MODEL" \
           --arg prompt "$PROMPT" \
           --arg system "$SYSTEM_PROMPT" \
-          '{model: $model, prompt: $prompt, stream: true} + (if $system != "" then {system: $system} else {} end)')
-# display entire result when it is done
-# curl -s -X POST "$API_URL" -d "$PAYLOAD" | jq -r '.response'
-# Stream only the response
-# curl -N -s -X POST "$API_URL" -d "$PAYLOAD" | jq -j --unbuffered ".response"
+          --argjson think "$USE_THINKING" \
+          '{model: $model, prompt: $prompt, stream: true, think: $think} + (if $system != "" then {system: $system} else {} end)')
 curl -N -s -X POST "$API_URL" -d "$PAYLOAD" | jq -j --unbuffered '
   if .done then
+    "\u001b[0m",
     "\n\n\u001b[1m--- Stats ---\u001b[0m\n",
     "Total Duration:      ", (.total_duration / 1000000000 | . * 100 | round / 100), "s\n",
     "Load Duration:       ", (.load_duration / 1000000 | . * 100 | round / 100), "ms\n",
@@ -86,7 +99,8 @@ curl -N -s -X POST "$API_URL" -d "$PAYLOAD" | jq -j --unbuffered '
     "Response Eval:       ", (.eval_count), " tokens (", (.eval_duration / 1000000000 | . * 100 | round / 100), "s)\n",
     "Speed:               ", (if .eval_duration > 0 then (.eval_count / (.eval_duration / 1000000000) | . * 100 | round / 100) else 0 end), " t/s\n"
   else
-    .response
+    (if .thinking then "\u001b[2m" + .thinking else "" end),
+    (if .response then "\u001b[0m" + .response else "" end)
   end
 '
 

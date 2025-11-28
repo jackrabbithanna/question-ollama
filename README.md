@@ -4,7 +4,7 @@ Simple bash script to query ollama on any host.
 
 Fetches available models and allows selection.
 
-Enter prompt as well as system prompt
+Enter prompt as well as system prompt. Supports thinking.
 
 ## Usage
 
